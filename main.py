@@ -69,6 +69,7 @@ async def cmd_start(message: types.Message):
     builder.button(text="📺 Наш канал", url="https://t.me/+QbVjoBw_lJ03ZmJi")
     builder.button(text="💰🤝 Партнёрская программа", callback_data="partners")
     builder.button(text="☎️ Связаться с Менеджером", callback_data="call_manager")
+    builder.button(text="Оставить Отзыв", callback_data="feedback")
     builder.adjust(1)
 
     await message.answer(

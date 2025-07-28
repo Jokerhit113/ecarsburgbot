@@ -1,0 +1,7 @@
+aiogram
+qrcode[pil]
+requests
+sqlalchemy
+logging
+openpyxl
+pillow

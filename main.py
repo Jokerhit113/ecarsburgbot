@@ -7,6 +7,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from callback import callback_router
 from command import command_router
 from db_refs import User, Referral, create_referral_chain, Session
+from feedback import callback_router_feedback
 from message_text import message_router
 from save_DB_xlsx import download_price
 from settings import BOT_TOKEN_ECARSBURG, welcome_text_start, BOT_TOKEN_JOKERBOT
@@ -17,9 +18,7 @@ logging.basicConfig(level=logging.INFO)
 # Инициализация бота и диспетчера
 bot = Bot(token=BOT_TOKEN_JOKERBOT)
 dp = Dispatcher()
-dp.include_router(command_router)
-dp.include_router(callback_router)
-dp.include_router(message_router)
+
 
 
 @dp.message(Command("start"))
@@ -69,7 +68,7 @@ async def cmd_start(message: types.Message):
     builder.button(text="📺 Наш канал", url="https://t.me/+QbVjoBw_lJ03ZmJi")
     builder.button(text="💰🤝 Партнёрская программа", callback_data="partners")
     builder.button(text="☎️ Связаться с Менеджером", callback_data="call_manager")
-    builder.button(text="Оставить Отзыв", callback_data="feedback")
+    builder.button(text="📝 Оставить Отзыв", callback_data="feedback")
     builder.adjust(1)
 
     await message.answer(
@@ -89,8 +88,13 @@ async def hourly_task():
 # Запуск бота
 async def main():
     asyncio.create_task(hourly_task())
-    await dp.start_polling(bot)
 
+    dp.include_router(callback_router_feedback)
+    dp.include_router(command_router)
+    dp.include_router(callback_router)
+    dp.include_router(message_router)
+
+    await dp.start_polling(bot)
 
 if __name__ == "__main__":
     try:

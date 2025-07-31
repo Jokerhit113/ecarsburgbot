@@ -5,3 +5,7 @@ class PhoneStates(StatesGroup):
     waiting_for_phone = State()
     waiting_for_question_about_car = State()
     waiting_for_phone_used_car = State()
+    
+class FeedBackStates(StatesGroup):
+    waiting_for_feedback_text = State()
+    waiting_for_feedback = State()

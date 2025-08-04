@@ -4,6 +4,8 @@ from aiogram import Bot, Dispatcher, types
 from aiogram.enums import ParseMode
 from aiogram.filters import Command
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+from admin_menu import admin_menu_router
 from callback import callback_router
 from command import command_router
 from db_refs import User, Referral, create_referral_chain, Session
@@ -89,10 +91,12 @@ async def hourly_task():
 async def main():
     asyncio.create_task(hourly_task())
 
+    dp.include_router(admin_menu_router)
     dp.include_router(callback_router_feedback)
     dp.include_router(command_router)
     dp.include_router(callback_router)
     dp.include_router(message_router)
+
 
     await dp.start_polling(bot)
 

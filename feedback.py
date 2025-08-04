@@ -102,6 +102,7 @@ async def send_feedback(callback: CallbackQuery, state: FSMContext):
     )
     await callback.message.delete_reply_markup()
     await callback.message.answer("Благодарим! Ваш отзыв отправлен на модерацию.")
+    await state.clear()
 
 @callback_router_feedback.callback_query(F.data == "delete_message")
 async def delete_message(callback: CallbackQuery):

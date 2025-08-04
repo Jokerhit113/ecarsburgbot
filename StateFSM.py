@@ -2,6 +2,7 @@ from aiogram.fsm.state import StatesGroup, State
 
 
 class PhoneStates(StatesGroup):
+    waiting_for_phone_number = State()
     waiting_for_phone = State()
     waiting_for_question_about_car = State()
     waiting_for_phone_used_car = State()
@@ -9,3 +10,7 @@ class PhoneStates(StatesGroup):
 class FeedBackStates(StatesGroup):
     waiting_for_feedback_text = State()
     waiting_for_feedback = State()
+
+class AdminMenu(StatesGroup):
+    waiting_for_money_count = State()
+    waiting_for_phone_number = State()

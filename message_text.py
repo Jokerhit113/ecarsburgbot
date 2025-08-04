@@ -122,7 +122,7 @@ async def handle_contact_used_car(message: Message, state: FSMContext):
     await create_lead_used_car(normalized, name, last_name, user, user_id, comments)
 
     await message.answer(
-        f"✅ Спасибо {name} {last_name}! Ваш номер {normalized} и запрс:\n\n"
+        f"✅ Спасибо {name} {last_name}! Ваш номер {normalized} и запрос:\n\n"
         f"{comments} принят.\n\n"
         "Менеджер свяжется с вами в ближайшее время.\n\n"
         "Для вызова меню нажмите /start",

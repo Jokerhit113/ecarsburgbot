@@ -4,13 +4,16 @@ from pathlib import Path
 from aiogram import F, Router, Bot
 from aiogram.enums import ParseMode
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, InlineKeyboardButton, KeyboardButton, InputMediaPhoto, InputFile, FSInputFile
+from aiogram.types import CallbackQuery, InlineKeyboardButton, KeyboardButton, InputMediaPhoto, InputFile, FSInputFile, \
+    Message, ReplyKeyboardRemove
 from aiogram.utils.chat_action import ChatActionSender
 from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
+from sqlalchemy import select
 
 from StateFSM import PhoneStates
 from db_refs import Session, User, Referral
 from exchange_rate import get_cbr_currency_rate
+from get_phone import validate_phone, normalize_phone
 from keyboard import load_fresh_data, build_keyboard
 from logging_usrs import setup_user_logger
 from settings import YOUR_BOT_USERNAME, up_to_CNY
@@ -254,8 +257,39 @@ async def partners_menu(callback: CallbackQuery):
     await callback.message.edit_text(text=text,
                                      reply_markup=InlineKeyboardBuilder()
                                      .button(text="Вернуться в меню", callback_data="back_to_menu")
-                                     .button(text="Подробнее", callback_data="partners_info").as_markup())
+                                     .button(text="Подробнее", callback_data="partners_info")
+                                     .button(text="Подтвердить Номер Телефона", callback_data="add_phone_number").adjust(2).as_markup())
     return None
+
+
+
+@callback_router.callback_query(F.data == "add_phone_number")
+async def add_phone_number(callback: CallbackQuery, state: FSMContext):
+    with Session() as session:
+        # Получаем или создаем пользователя
+        user = session.query(User).filter(User.user_id == callback.from_user.id).first()
+
+    if user.phone:
+        await callback.answer(text=f"Ваш номер телефона {user.phone} уже есть в базе", show_alert=True)
+        return
+    else:
+        builder = ReplyKeyboardBuilder()
+        builder.row(
+            KeyboardButton(text="📞 Отправить автоматически", request_contact=True),
+            KeyboardButton(text="✏ Ввести вручную")
+        )
+        builder.row(KeyboardButton(text="🚫 Отменить"))
+
+        await callback.message.answer(
+            text="Выберите удобный для Вас способ:\n\n"
+                 "• Нажмите «📞 Отправить автоматически» для быстрой отправки\n"
+                 "• Или «✏ Ввести вручную» если хотите указать номер самостоятельно",
+            reply_markup=builder.as_markup(resize_keyboard=True, one_time_keyboard=True)
+        )
+        await state.set_state(PhoneStates.waiting_for_phone_number)
+        await callback.answer()
+
+
 
 
 @callback_router.callback_query(F.data == "partners_info")
@@ -296,6 +330,50 @@ async def request_phone(callback: CallbackQuery, state: FSMContext):
     )
     await state.set_state(PhoneStates.waiting_for_phone)
     await callback.answer()
+
+@callback_router.message(PhoneStates.waiting_for_phone_number, F.text == "✏ Ввести вручную")
+async def get_phone_number(message: Message, state: FSMContext):
+    user_logger = setup_user_logger(message.from_user.id)
+    user_logger.info(f"{message.from_user.first_name} Выбрал Ввести номер телефона вручную для участия в реферальной программе")
+    await state.set_state(PhoneStates.waiting_for_phone_number)
+    await message.answer(
+        "Введите ваш номер телефона в любом формате:\n"
+        "Примеры: +79991234567, 89991234567",
+        reply_markup=ReplyKeyboardRemove()
+    )
+
+@callback_router.message(PhoneStates.waiting_for_phone_number, F.contact)
+async def get_contact_phone_ref(message: Message, state: FSMContext):
+    user_logger = setup_user_logger(message.from_user.id)
+    user_logger.info(f"{message.from_user.first_name} Отправил свои Контактные данные {message.contact.phone_number}")
+    phone = message.contact.phone_number
+    await state.clear()
+    with Session() as session:
+        # Получаем или создаем пользователя
+        user = session.query(User).filter(User.user_id == message.from_user.id).first()
+        user.phone = phone
+        session.commit()
+    await message.answer(f"Ваш номер телефона {phone} принят!",
+                         reply_markup=ReplyKeyboardRemove()
+                         )
+
+@callback_router.message(PhoneStates.waiting_for_phone_number)
+async def get_phone_number_normalized(message: Message, state: FSMContext):
+    user_logger = setup_user_logger(message.from_user.id)
+    user_logger.info(f"{message.from_user.first_name} Указал свой номер телефона {message.text}")
+    if not validate_phone(message.text):
+        await message.answer("❌ Неверный формат номера. Попробуйте ещё раз:")
+        return
+
+    normalized = normalize_phone(message.text)
+    await state.clear()
+    with Session() as session:
+        # Получаем или создаем пользователя
+        user = session.query(User).filter(User.user_id == message.from_user.id).first()
+        user.phone = normalized
+        session.commit()
+    await message.answer(f"Ваш номер телефона {normalized} принят!")
+
 
 
 @callback_router.callback_query(F.data.startswith("delete_group_"))

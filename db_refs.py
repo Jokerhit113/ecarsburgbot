@@ -15,9 +15,11 @@ class User(Base):
     user_id = Column(Integer, primary_key=True)
     username = Column(String)
     full_name = Column(String)
+    phone = Column(String)
     join_date = Column(DateTime, default=datetime.now)
     balance = Column(Float, default=0)
     referrer_id = Column(Integer, ForeignKey('users.user_id'), nullable=True)
+
 
     referrals = relationship('Referral', foreign_keys='Referral.referrer_id')
 
@@ -66,7 +68,7 @@ async def get_referrer_by_level(user_id: int, level: int, session):
 
 async def process_referral_bonuses(user_id: int, amount: float, session):
     """Распределение бонусов по уровням"""
-    rates = {1: 0.10, 2: 0.10, 3: 0.05}  # 10%, 10%, 5%
+    rates = {1: 0.33, 2: 0.08, 3: 0.04}  # 33%, 8%, 4%
 
     for level in range(1, 4):
         referrer = await get_referrer_by_level(user_id, level, session)

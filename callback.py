@@ -1,9 +1,11 @@
+import os
 from pathlib import Path
 
 from aiogram import F, Router, Bot
 from aiogram.enums import ParseMode
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, InlineKeyboardButton, KeyboardButton
+from aiogram.types import CallbackQuery, InlineKeyboardButton, KeyboardButton, InputMediaPhoto, InputFile, FSInputFile
+from aiogram.utils.chat_action import ChatActionSender
 from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 
 from StateFSM import PhoneStates
@@ -153,11 +155,12 @@ async def no_car_handler(callback: CallbackQuery):
 
 # Обработчик команды выбора марки - модели авто
 @callback_router.callback_query(F.data.in_(load_fresh_data().keys()))
-async def show_models(callback: CallbackQuery):
+async def show_models(callback: CallbackQuery, state: FSMContext):
     user_logger = setup_user_logger(callback.message.chat.id)
     user_logger.info(f"{callback.from_user.first_name} Выбрал марку {callback.data}")
     data = load_fresh_data()
     brand = callback.data
+    await state.update_data(brand=brand)
 
     if brand not in data:
         await callback.answer("Марка не найдена")
@@ -248,10 +251,12 @@ async def partners_menu(callback: CallbackQuery):
         f"Нажми /my_qr_code для получения QR-кода своей реферальной ссылки."
     )
 
-    await callback.message.edit_text(text,
+    await callback.message.edit_text(text=text,
                                      reply_markup=InlineKeyboardBuilder()
-        .button(text="Вернуться в меню", callback_data="back_to_menu")
-        .button(text="Подробнее", callback_data="partners_info").as_markup())
+                                     .button(text="Вернуться в меню", callback_data="back_to_menu")
+                                     .button(text="Подробнее", callback_data="partners_info").as_markup())
+    return None
+
 
 @callback_router.callback_query(F.data == "partners_info")
 async def partners_info_get(callback: CallbackQuery):
@@ -293,49 +298,167 @@ async def request_phone(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
 
 
+@callback_router.callback_query(F.data.startswith("delete_group_"))
+async def delete_media_group(callback: CallbackQuery, bot: Bot):
+    message_ids = list(map(int, callback.data.split('_')[2:]))
+
+    for msg_id in message_ids:
+        try:
+            await bot.delete_message(
+                chat_id=callback.message.chat.id,
+                message_id=msg_id
+            )
+        except:
+            pass
+
+    # Удаляем само сообщение с кнопкой
+    await callback.message.delete()
+    await callback.answer("Медиагруппа удалена")
+
 # Обработчик пустых CallBack
 @callback_router.callback_query()
-async def show_trims(callback: CallbackQuery):
-    rate = get_cbr_currency_rate("CNY") * up_to_CNY
-    user_logger = setup_user_logger(callback.message.chat.id)
-    user_logger.info(f"{callback.from_user.first_name} Выбрал Модель Авто {callback.data}")
-    data = load_fresh_data()
-    current_brand = None
-    selected_model = None
+async def show_trims(callback: CallbackQuery, state: FSMContext, bot: Bot):
+    try:
+        # Получаем курс валют и логируем действие
+        rate = get_cbr_currency_rate("CNY") * up_to_CNY
+        user_logger = setup_user_logger(callback.message.chat.id)
+        user_logger.info(f"{callback.from_user.first_name} выбрал модель авто {callback.data}")
 
-    for brand in data:
-        if callback.data in data[brand]:
-            current_brand = brand
-            selected_model = callback.data
-            break
+        # Загружаем данные и ищем выбранную модель
+        data = load_fresh_data()
+        current_brand = None
+        selected_model = None
 
-    if not selected_model:
-        await callback.answer("Модель не найдена")
-        return
+        for brand_item in data:
+            if callback.data in data[brand_item]:
+                current_brand = brand_item
+                selected_model = callback.data
+                break
 
-    trims = data[current_brand][selected_model]
-    response = [f"Марка: {current_brand}\nМодель: {selected_model}\n\n"
-                f"❕ Цена может отличатся. "
-                f"Стоимость авто формируется исходя из курса валюты Юань к Рублю по курсу ВТБ банка\n\n"
-                f"Комплектации:"]
+        if not selected_model:
+            await callback.answer("Модель не найдена в базе данных")
+            return
 
-    for i, trim in enumerate(trims, 1):
-        price = trim['price'] * rate
-        formatted_price = f"{price:,.2f}".replace(',', ' ')
-        response.append(
-            f"{i}. <b>{trim['trim']}</b>\n"
-            f"   Привод: {trim['drive']}\n"
-            f"   Двигатель: {trim['engine']}\n"
-            f"   Цена: <b>{formatted_price} RUB</b>"
+        # Формируем сообщение с комплектациями
+        trims = data[current_brand][selected_model]
+        response = [
+            f"🚗 Марка: <b>{current_brand}</b>\n"
+            f"🔧 Модель: <b>{selected_model}</b>\n\n"
+            f"❗ Цена может отличаться. "
+            f"Стоимость авто формируется исходя из курса юаня к рублю по курсу ВТБ банка\n\n"
+            f"<b>Доступные комплектации:</b>"
+        ]
+
+        for i, trim in enumerate(trims, 1):
+            price = trim['price'] * rate
+            formatted_price = f"{price:,.2f}".replace(',', ' ')
+            response.append(
+                f"{i}. <b>{trim['trim']}</b>\n"
+                f"   🚘 Привод: {trim['drive']}\n"
+                f"   ⚙️ Двигатель: {trim['engine']}\n"
+                f"   💰 Цена: <b>{formatted_price} RUB</b>"
+            )
+
+        # Создаем клавиатуру
+        builder = InlineKeyboardBuilder()
+        builder.button(
+            text=f"← Назад к моделям {current_brand}",
+            callback_data=current_brand
+        )
+        builder.button(
+            text="☎️ Связаться с менеджером",
+            callback_data="call_manager"
+        )
+        builder.adjust(1)  # Располагаем кнопки вертикально
+
+        # Редактируем сообщение с комплектациями
+        await callback.message.edit_text(
+            text="\n\n".join(response),
+            reply_markup=builder.as_markup(),
+            parse_mode=ParseMode.HTML
         )
 
-    builder = InlineKeyboardBuilder()
-    builder.button(text=f"← Назад к моделям {current_brand}",callback_data=current_brand)
-    builder.button(text="☎️ Связаться с Менеджером", callback_data="call_manager")
 
-    await callback.message.edit_text(
-        text="\n\n".join(response),
-        reply_markup=builder.as_markup(),
-        parse_mode=ParseMode.HTML
-    )
-    await callback.answer()
+        # Получаем данные из состояния
+        data = await state.get_data()
+        brand = data.get("brand")
+        if not brand:
+            await callback.answer("Ошибка: марка не определена!")
+            return
+
+        # Формируем путь к папке
+        folder_path = f"photos/{brand}/{callback.data}/"
+        print(f"Пытаемся получить фото из: {folder_path}")
+
+        # Получаем список файлов в папке
+        try:
+            photo_files = sorted([
+                f for f in os.listdir(folder_path)
+                if f.lower().endswith(('.png', '.jpg', '.jpeg'))
+            ])
+        except FileNotFoundError:
+            await callback.answer("Фото для этой модели не найдены!")
+            return
+
+        if not photo_files:
+            await callback.answer("Нет доступных фото для этой модели!")
+            return
+
+        # Отправляем медиагруппу (если есть фото)
+        if photo_files:
+            media_group = []
+
+            # Показываем индикатор "загрузки фото"
+            async with ChatActionSender.upload_photo(bot=bot, chat_id=callback.message.chat.id):
+                for i, photo_file in enumerate(photo_files[:10]):  # Ограничение Telegram - 10 фото в группе
+                    photo_path = os.path.join(folder_path, photo_file)
+                    try:
+                        # Используем FSInputFile для загрузки локальных файлов
+                        photo = FSInputFile(photo_path)
+
+                        # Для первого фото добавляем подпись
+                        if i == 0:
+                            media_group.append(
+                                InputMediaPhoto(
+                                    media=photo))
+                        else:
+                            media_group.append(
+                                InputMediaPhoto(media=photo)
+                            )
+                    except Exception as e:
+                        print(f"Ошибка при загрузке фото {photo_file}: {e}")
+                        continue
+
+                if media_group:
+                    try:
+
+                        sent_messages = await bot.send_media_group(
+                            chat_id=callback.message.chat.id,
+                            media=media_group
+                        )
+                        # Сохраняем все message_id группы
+                        message_ids = [msg.message_id for msg in sent_messages]
+
+                        # Отправляем кнопку, передавая все ID
+                        builder = InlineKeyboardBuilder()
+                        builder.button(
+                            text="❌ Удалить Фото",
+                            callback_data=f"delete_group_{'_'.join(map(str, message_ids))}"
+                        )
+
+                        await bot.send_message(
+                            chat_id=callback.message.chat.id,
+                            text=f"Фото {brand} {callback.data}",
+                            reply_markup=builder.as_markup()
+                        )
+                    except Exception as e:
+                        print(f"Ошибка при отправке медиагруппы: {e}")
+                        await callback.answer("Не удалось отправить фото")
+
+    except Exception as e:
+        print(f"Ошибка в show_trims: {e}")
+        await callback.answer("Произошла ошибка при обработке запроса")
+    finally:
+        await callback.answer()
+
+

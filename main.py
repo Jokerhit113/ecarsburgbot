@@ -97,7 +97,6 @@ async def main():
     dp.include_router(callback_router)
     dp.include_router(message_router)
 
-
     await dp.start_polling(bot)
 
 if __name__ == "__main__":

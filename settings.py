@@ -14,7 +14,7 @@ MODERATION_CHANEL = -1002500808249
 CHANEL_ECARSBURG = 1265203464
 
 # Имя БОТА
-YOUR_BOT_USERNAME = "ECarsBurg_bot"
+YOUR_BOT_USERNAME = "JokerTGbot" #"ECarsBurg_bot"
 
 # Приветственное сообщение при нажатии кнопки /start
 welcome_text_start = ("<b>🚗 Добро пожаловать в E-CarsBurg!</b>\n\n"

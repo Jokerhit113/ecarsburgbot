@@ -12,5 +12,9 @@ class FeedBackStates(StatesGroup):
     waiting_for_feedback = State()
 
 class AdminMenu(StatesGroup):
+    waiting_for_gift_bonus_user = State()
+    waiting_for_add_balance_user = State()
+    waiting_for_find_user_telegram_id = State()
+    waiting_for_find_user_phone_number = State()
     waiting_for_money_count = State()
     waiting_for_phone_number = State()

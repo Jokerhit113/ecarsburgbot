@@ -1,3 +1,5 @@
+import asyncio
+
 from aiogram import Router, Bot, F
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
@@ -22,13 +24,74 @@ async def admin_menu(message: Message):
         return
 
     builder = InlineKeyboardBuilder()
-    builder.button(text="Сообщение для Всех", callback_data="1")
+    builder.button(text="📬 Сообщение для Всех", callback_data="send_message_to_all")
     builder.button(text="🔍 Найти Покупателя 💰", callback_data="gift_ref")
     builder.button(text="🔍 Найти Пользователя 😎", callback_data="find_user")
     builder.adjust(1)
 
     await message.answer("МЕНЮ АДМИНИСТРАТОРА:", reply_markup=builder.as_markup())
 
+
+@admin_menu_router.callback_query(F.data == "send_message_to_all")
+async def send_message_to_all(callback: CallbackQuery, state: FSMContext):
+    await callback.message.answer("Отправьте сообщение которое хотите отправить всем пользователям:")
+    await state.set_state(AdminMenu.waiting_for_message_to_all)
+    await callback.answer("Отправьте сообщение:")
+
+@admin_menu_router.message(AdminMenu.waiting_for_message_to_all)
+async def waiting_for_message_to_all(message: Message):
+    builder = InlineKeyboardBuilder()
+    builder.button(text="✅ Отправить", callback_data="send_message_ready")
+    builder.button(text="❌ Удалить", callback_data="delete_message")
+    builder.button(text="⬅️ Назад", callback_data="admin_menu")
+    builder.adjust(2)
+    await message.copy_to(chat_id=message.chat.id,
+                          reply_markup=builder.as_markup())
+
+
+@admin_menu_router.callback_query(F.data == "send_message_ready")
+async def send_message_ready(callback: CallbackQuery, state: FSMContext, bot: Bot):
+    try:
+        with Session() as session:
+            # Исправленный запрос - нужно указать условие для фильтрации
+            users = session.query(User).all()  # Или например .filter(User.is_active == True)
+
+            if not users:
+                await callback.answer("Нет пользователей для отправки", show_alert=True)
+                return
+
+            success_count = 0
+            fail_count = 0
+
+            for user in users:
+                try:
+                    # Используем bot.copy_message вместо callback.message.copy_to
+                    await bot.copy_message(
+                        chat_id=user.user_id,
+                        from_chat_id=callback.message.chat.id,
+                        message_id=callback.message.message_id
+                    )
+                    success_count += 1
+                    await asyncio.sleep(0.1)  # Исправлена опечатка (было 0,1)
+
+                    # Логируем user_id вместо объекта User для читаемости
+                    print(f"Сообщение отправлено пользователю {user.user_id}")
+                except Exception as e:
+                    fail_count += 1
+                    print(f"Ошибка отправки пользователю {user.user_id}: {e}")
+                    continue
+
+            # Отправляем отчет админу
+            await callback.message.answer(
+                f"Рассылка завершена:\n"
+                f"Успешно: {success_count}\n"
+                f"Не удалось: {fail_count}"
+            )
+            await callback.answer()
+
+    except Exception as e:
+        print(f"Ошибка в процессе рассылки: {e}")
+        await callback.answer("Произошла ошибка при рассылке", show_alert=True)
 
 @admin_menu_router.callback_query(F.data == "gift_ref")
 async def gift_ref(callback: CallbackQuery, state: FSMContext):
@@ -52,12 +115,51 @@ async def waiting_for_phone_number(message: Message, state: FSMContext):
             text = "⚠️ Покупатель подключился к Боту без реферальной ссылки"
         else:
             text = (
-                f"Пригласил пользователь с ID: {referal.user_id}\n"
+                f"Прямой контакт передал:\n"
+                f"ID: {referal.user_id}\n"
                 f"@{referal.username or ""}\n"
+                f"+{referal.phone or "Номер телефона не подтверждён"}\n"
                 f"{referal.full_name or ""}\n"
-                f"Баланс: {referal.balance:.2f} руб.\n\n\n"
+                f"Баланс: {referal.balance:.2f} руб.\n\n"
             )
             await state.update_data(referal = referal.user_id)
+            referal_1 = session.query(User).filter(User.user_id == referal.referrer_id).first()
+            if not referal_1:
+                text_1 = "_"
+            else:
+                text_1 = (
+                    f"1 Уровень\n"
+                    f"ID: {referal_1.user_id}\n"
+                    f"@{referal_1.username or ""}\n"
+                    f"+{referal_1.phone or "Номер телефона не подтверждён"}\n"
+                    f"{referal_1.full_name or ""}\n"
+                    f"Баланс: {referal_1.balance:.2f} руб.\n\n"
+                )
+
+                referal_2 = session.query(User).filter(User.user_id == referal_1.referrer_id).first()
+                if not referal_2:
+                    text_2 = "_"
+                else:
+                    text_2 = (
+                        f"2 Уровень\n"
+                        f"ID: {referal_2.user_id}\n"
+                        f"@{referal_2.username or ""}\n"
+                        f"+{referal_2.phone or "Номер телефона не подтверждён"}\n"
+                        f"{referal_2.full_name or ""}\n"
+                        f"Баланс: {referal_2.balance:.2f} руб.\n\n"
+                    )
+                referal_3 = session.query(User).filter(User.user_id == referal_2.referrer_id).first()
+                if not referal_3:
+                    text_3 = "_"
+                else:
+                    text_3 = (
+                        f"3 Уровень\n"
+                        f"ID: {referal_3.user_id}\n"
+                        f"@{referal_3.username or ""}\n"
+                        f"+{referal_3.phone or "Номер телефона не подтверждён"}\n"
+                        f"{referal_3.full_name or ""}\n"
+                        f"Баланс: {referal_3.balance:.2f} руб.\n\n"
+                    )
 
     try:
         builder = InlineKeyboardBuilder()
@@ -68,8 +170,11 @@ async def waiting_for_phone_number(message: Message, state: FSMContext):
                              f"@{user.username or ""}\n"
                              f"{user.full_name or ""}\n"
                              f"+{user.phone}\n"
-                             f"Баланс: {user.balance:.2f} руб.\n\n\n"
-                             f"{text}",
+                             f"Баланс: {user.balance:.2f} руб.\n\n"
+                             f"{text}"
+                             f"{text_1}"
+                             f"{text_2}"
+                             f"{text_3}",
                              reply_markup=builder.as_markup())
         await state.update_data(user = user.user_id)
     except ValueError:
@@ -128,7 +233,7 @@ async def right(callback: CallbackQuery, state: FSMContext, bot: Bot):
                                     f"💰 Вам начислено {bonus:.2f} руб. 💰\n"
                                     f"Текущий баланс: {target.balance:.2f}\n\n"
                                     f"❕ Вы можете посмотреть Ваш текущий бонусный баланс нажав кнопку 💰🤝 Партнёрская программа в ГЛАВНОМ МЕНЮ /start\n\n"
-                                    f"❕ Вы можете получить Ваш бонус наличными или на карту, для получения бонуса обратитесь к:\n\n"
+                                    f"❕ Для получения бонуса обратитесь к:\n\n"
                                     f"@makinichalet - Степан")
         await callback.message.edit_text(text=f"{callback.message.text}\n\n"
                                               f"✅ Начислено {bonus:.2f} руб.\n"
@@ -242,7 +347,7 @@ async def right_1(callback: CallbackQuery, state: FSMContext, bot: Bot):
                                     f"💰 Вам начислено {bonus:.2f} руб. 💰\n"
                                     f"Текущий баланс: {target.balance:.2f}\n\n"
                                     f"❕ Вы можете посмотреть Ваш текущий бонусный баланс нажав кнопку 💰🤝 Партнёрская программа в ГЛАВНОМ МЕНЮ /start\n\n"
-                                    f"❕ Вы можете получить Ваш бонус наличными или на карту, для получения бонуса обратитесь к:\n\n"
+                                    f"❕ Для получения бонуса обратитесь к:\n\n"
                                     f"@makinichalet - Степан")
         await callback.message.edit_text(text=f"{callback.message.text}\n\n"
                                               f"✅ Начислено {bonus:.2f} руб.\n"
@@ -270,8 +375,8 @@ async def waiting_for_find_user_telegram_id(message: Message, state: FSMContext)
 
     try:
         builder = InlineKeyboardBuilder()
-        builder.button(text="💰 Начислить бонус", callback_data="add_balance_user")
-        builder.button(text="💰 Выдать бонус", callback_data="gift_bonus_user")
+        builder.button(text="📥 Начислить бонус 💰", callback_data="add_balance_user")
+        builder.button(text="📤 Выдать деньги 💰", callback_data="gift_bonus_user")
         builder.button(text="Назад", callback_data="admin_menu")
         builder.adjust(1)
         await message.answer(f"Пользователь с ID: {user.user_id}\n"

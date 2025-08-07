@@ -238,27 +238,32 @@ async def partners_menu(callback: CallbackQuery):
             3: session.query(Referral).filter(Referral.referrer_id == user.user_id, Referral.level == 3).count()
         }
 
+        if not user.phone:
+            btn = "Подтвердить Номер Телефона ⚠️"
+        else:
+            btn = "Номер телефона Подтверждён ✅"
+
     text = (
         "👥 Партнёрская программа\n\n"
         f"💼 Ваш баланс: {user.balance:.2f} руб.\n\n"
-        "📊 Ваша сеть:\n"
+        "📊 Ваши Партнёры:\n"
         f"• 1 уровень: {level_counts[1]} чел.\n"
         f"• 2 уровень: {level_counts[2]} чел.\n"
-        f"• 3 уровень: {level_counts[3]} чел.\n\n"
-        "Вы получаете:\n"
-        "• 10% от дохода 1 уровня\n"
-        "• 10% от 2 уровня\n"
-        "• 5% от 3 уровня\n\n"
+        f"• 3 уровень: {level_counts[3]} чел.\n\n\n"
+
         f"🔗 Ваша реферальная ссылка:\n t.me/{YOUR_BOT_USERNAME}?start={callback.from_user.id}\n\n"
-        f"Приглашай друзей по своей ссылке и получай бонусы с их покупок! бонусы от 4 000 до 50 000 рублей\n\n"
-        f"Нажми /my_qr_code для получения QR-кода своей реферальной ссылки."
+        f"Приглашай друзей по своей ссылке и получай бонусы с их покупок! бонусы от 500 до 50 000 рублей\n\n"
+        f"Нажми /my_qr_code для получения QR-кода своей реферальной ссылки.\n\n"
+        f"Для начисления Бонусов необходимо подтвердить номер телефона по кнопке ниже ⬇️"
     )
 
     await callback.message.edit_text(text=text,
                                      reply_markup=InlineKeyboardBuilder()
-                                     .button(text="Вернуться в меню", callback_data="back_to_menu")
+                                     .button(text=f"{btn}", callback_data="add_phone_number")
                                      .button(text="Подробнее", callback_data="partners_info")
-                                     .button(text="Подтвердить Номер Телефона", callback_data="add_phone_number").adjust(2).as_markup())
+                                     .button(text="Вернуться в меню", callback_data="back_to_menu").adjust(1).as_markup())
+
+
     return None
 
 

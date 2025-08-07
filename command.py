@@ -55,56 +55,7 @@ async def get_qr_code(message: Message, bot: Bot):
         logging.error(f"Ошибка при генерации QR-кода: {e}")
         await message.answer("❌ Не удалось сгенерировать QR-код. Попробуйте позже.")
 
-@command_router.message(Command("my_refs"))
-async def check_my_referrals(message: Message):
-    with Session() as session:
-        referrals = session.query(Referral).filter(
-            Referral.referrer_id == message.from_user.id
-        ).all()
 
-        if not referrals:
-            return await message.answer("У вас пока нет рефералов")
-
-        text = "Ваши рефералы:\n"
-        for ref in referrals:
-            user = session.query(User).filter(User.user_id == ref.user_id).first()
-            text += f"- {user.full_name} (@{user.username}) — уровень {ref.level}\n"
-
-        await message.answer(text)
-
-
-@command_router.message(Command("add_balance"))
-async def add_balance_handler(message: Message, bot: Bot):
-    # Проверка админских прав
-    if message.from_user.id != ADMIN_ID:
-        return await message.answer("❌ Доступ запрещён")
-
-    try:
-        args = message.text.split()
-        target_id = int(args[1])
-        amount = float(args[2])
-
-        with Session() as session:
-            # Начисляем основному пользователю
-            target = session.query(User).filter(User.user_id == target_id).first()
-            if not target:
-                await message.answer("❌ Пользователь не найден")
-                return None
-
-            target.balance += amount
-
-            # Начисляем реферальные бонусы
-            await process_referral_bonuses(target_id, amount, session)
-
-            session.commit()
-
-            await message.answer(f"✅ Начислено {amount} руб. пользователю {target_id}")
-            await bot.send_message(chat_id=target_id,
-                               text=f"Вам начислено {amount} руб.")
-            return None
-    except:
-        await message.answer("❌ Формат: /add_balance [user_id] [сумма]")
-        return None
 
 
 # _______________Обработка запроса АВТО С ПРОБЕГОМ______________________

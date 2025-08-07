@@ -63,16 +63,16 @@ async def get_referrer_by_level(user_id: int, level: int, session):
 
 async def process_referral_bonuses(user_id: int, amount: float, session, bot):
     """Распределение бонусов по уровням"""
-    rates = {1: 0.3, 2: 0.1, 3: 0.1}
+    rates = {1: 10000, 2: 1000, 3: 500}
 
     for level in range(1, 4):
         referrer = await get_referrer_by_level(user_id, level, session)
         if referrer:
-            bonus = amount * rates[level]
-            referrer.balance += bonus
+            # bonus = amount * rates[level]
+            referrer.balance += rates[level]
             session.commit()
             await bot.send_message(
                 chat_id=referrer.user_id,
-                text=f"Поздравляем! Вам начислено: {bonus:.2f}\n\n"
+                text=f"Поздравляем! Вам начислено: {rates[level]:.2f}\n\n"
                      f"Ваш Баланс: {referrer.balance:.2f}\n"
             )

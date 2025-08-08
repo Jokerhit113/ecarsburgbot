@@ -100,8 +100,14 @@ async def gift_ref(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     await state.set_state(AdminMenu.waiting_for_phone_number)
 
+
 @admin_menu_router.message(AdminMenu.waiting_for_phone_number)
 async def waiting_for_phone_number(message: Message, state: FSMContext):
+    # Инициализируем переменные заранее
+    text_1 = "_"
+    text_2 = "_"
+    text_3 = "_"
+
     with Session() as session:
         user = session.query(User).filter(User.phone == message.text).first()
 
@@ -109,7 +115,6 @@ async def waiting_for_phone_number(message: Message, state: FSMContext):
             await message.answer("Такой номер Покупателя не зарегистрирован!")
             return
 
-    with Session() as session:
         referal = session.query(User).filter(User.user_id == user.referrer_id).first()
         if not referal:
             text = "⚠️ Покупатель подключился к Боту без реферальной ссылки"
@@ -117,68 +122,68 @@ async def waiting_for_phone_number(message: Message, state: FSMContext):
             text = (
                 f"Прямой контакт передал:\n"
                 f"ID: {referal.user_id}\n"
-                f"@{referal.username or ""}\n"
-                f"+{referal.phone or "Номер телефона не подтверждён"}\n"
-                f"{referal.full_name or ""}\n"
+                f"@{referal.username or ''}\n"
+                f"+{referal.phone or 'Номер телефона не подтверждён'}\n"
+                f"{referal.full_name or ''}\n"
                 f"Баланс: {referal.balance:.2f} руб.\n\n"
             )
-            await state.update_data(referal = referal.user_id)
+            await state.update_data(referal=referal.user_id)
+
             referal_1 = session.query(User).filter(User.user_id == referal.referrer_id).first()
-            if not referal_1:
-                text_1 = "_"
-            else:
+            if referal_1:
                 text_1 = (
                     f"1 Уровень\n"
                     f"ID: {referal_1.user_id}\n"
-                    f"@{referal_1.username or ""}\n"
-                    f"+{referal_1.phone or "Номер телефона не подтверждён"}\n"
-                    f"{referal_1.full_name or ""}\n"
+                    f"@{referal_1.username or ''}\n"
+                    f"+{referal_1.phone or 'Номер телефона не подтверждён'}\n"
+                    f"{referal_1.full_name or ''}\n"
                     f"Баланс: {referal_1.balance:.2f} руб.\n\n"
                 )
 
                 referal_2 = session.query(User).filter(User.user_id == referal_1.referrer_id).first()
-                if not referal_2:
-                    text_2 = "_"
-                else:
+                if referal_2:
                     text_2 = (
                         f"2 Уровень\n"
                         f"ID: {referal_2.user_id}\n"
-                        f"@{referal_2.username or ""}\n"
-                        f"+{referal_2.phone or "Номер телефона не подтверждён"}\n"
-                        f"{referal_2.full_name or ""}\n"
+                        f"@{referal_2.username or ''}\n"
+                        f"+{referal_2.phone or 'Номер телефона не подтверждён'}\n"
+                        f"{referal_2.full_name or ''}\n"
                         f"Баланс: {referal_2.balance:.2f} руб.\n\n"
                     )
-                referal_3 = session.query(User).filter(User.user_id == referal_2.referrer_id).first()
-                if not referal_3:
-                    text_3 = "_"
-                else:
-                    text_3 = (
-                        f"3 Уровень\n"
-                        f"ID: {referal_3.user_id}\n"
-                        f"@{referal_3.username or ""}\n"
-                        f"+{referal_3.phone or "Номер телефона не подтверждён"}\n"
-                        f"{referal_3.full_name or ""}\n"
-                        f"Баланс: {referal_3.balance:.2f} руб.\n\n"
-                    )
+
+                    referal_3 = session.query(User).filter(User.user_id == referal_2.referrer_id).first()
+                    if referal_3:
+                        text_3 = (
+                            f"3 Уровень\n"
+                            f"ID: {referal_3.user_id}\n"
+                            f"@{referal_3.username or ''}\n"
+                            f"+{referal_3.phone or 'Номер телефона не подтверждён'}\n"
+                            f"{referal_3.full_name or ''}\n"
+                            f"Баланс: {referal_3.balance:.2f} руб.\n\n"
+                        )
 
     try:
         builder = InlineKeyboardBuilder()
         builder.button(text="💰 Начислить бонус рефералу", callback_data="add_balance")
         builder.button(text="Назад", callback_data="admin_menu")
         builder.adjust(1)
-        await message.answer(f"Покупателя с ID: {user.user_id}\n"
-                             f"@{user.username or ""}\n"
-                             f"{user.full_name or ""}\n"
-                             f"+{user.phone}\n"
-                             f"Баланс: {user.balance:.2f} руб.\n\n"
-                             f"{text}"
-                             f"{text_1}"
-                             f"{text_2}"
-                             f"{text_3}",
-                             reply_markup=builder.as_markup())
-        await state.update_data(user = user.user_id)
-    except ValueError:
-        await message.answer("Такой номер Покупателя не зарегистрирован!")
+
+        await message.answer(
+            f"Покупателя с ID: {user.user_id}\n"
+            f"@{user.username or ''}\n"
+            f"{user.full_name or ''}\n"
+            f"+{user.phone}\n"
+            f"Баланс: {user.balance:.2f} руб.\n\n"
+            f"{text}"
+            f"{text_1}"
+            f"{text_2}"
+            f"{text_3}",
+            reply_markup=builder.as_markup()
+        )
+        await state.update_data(user=user.user_id)
+    except Exception as e:
+        print(f"Ошибка при обработке номера: {e}")
+        await message.answer("Произошла ошибка при обработке запроса")
 
 @admin_menu_router.callback_query(F.data == "add_balance")
 async def add_balance(callback: CallbackQuery, state: FSMContext):

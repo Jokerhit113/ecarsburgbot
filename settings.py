@@ -3,15 +3,13 @@ webhook_url = 'https://e-carsburg.bitrix24.ru/rest/1/q7ze72eo1frnnv9j/'
 
 # Bot telegram @ECarsBurg_bot
 BOT_TOKEN_ECARSBURG = "8009251035:AAHuxipwJcItwbpnRyDM7HGcjw3qTIr7ocA"
-BOT_TOKEN_JOKERBOT = "5837320526:AAH35Cp_195eGiFk8dHghcj2WRCJ5qwMuIE"
 
 # Yandex Disc
 YANDEX_TOKEN_ECARSBURG = "y0__xCmppjSBBiujDggzKa2rxPlz_4s8c2fui9FCxNn4PUz72tcgg"
 
 # ADMIN AI BOT
-ADMIN_ID = 309748455
 MODERATION_CHANEL = -1002500808249
-CHANEL_ECARSBURG = 1265203464
+CHANEL_ECARSBURG = -1002132524481
 
 # Имя БОТА
 YOUR_BOT_USERNAME = "JokerTGbot" #"ECarsBurg_bot"

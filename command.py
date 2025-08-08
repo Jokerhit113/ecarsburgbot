@@ -10,7 +10,6 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from StateFSM import PhoneStates
 from db_refs import Session, Referral, User, process_referral_bonuses
 from logging_usrs import setup_user_logger
-from settings import ADMIN_ID
 
 command_router = Router()
 

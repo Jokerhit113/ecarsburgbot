@@ -12,13 +12,13 @@ from db_refs import User, Referral, create_referral_chain, Session
 from feedback import callback_router_feedback
 from message_text import message_router
 from save_DB_xlsx import download_price
-from settings import BOT_TOKEN_ECARSBURG, welcome_text_start, BOT_TOKEN_JOKERBOT
+from settings import BOT_TOKEN_ECARSBURG, welcome_text_start
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 
 # Инициализация бота и диспетчера
-bot = Bot(token=BOT_TOKEN_JOKERBOT)
+bot = Bot(token=BOT_TOKEN_ECARSBURG)
 dp = Dispatcher()
 
 

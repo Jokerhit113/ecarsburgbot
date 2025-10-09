@@ -100,6 +100,7 @@ async def gift_ref(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     await state.set_state(AdminMenu.waiting_for_phone_number)
 
+
 @admin_menu_router.message(AdminMenu.waiting_for_phone_number)
 async def waiting_for_phone_number(message: Message, state: FSMContext):
     # Инициализируем переменные заранее

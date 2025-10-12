@@ -12,6 +12,8 @@ class FeedBackStates(StatesGroup):
     waiting_for_feedback = State()
 
 class AdminMenu(StatesGroup):
+    waiting_for_contact_user = State()
+    waiting_for_contact = State()
     waiting_for_message_to_all = State()
     waiting_for_gift_bonus_user = State()
     waiting_for_add_balance_user = State()

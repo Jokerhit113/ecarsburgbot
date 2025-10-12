@@ -16,7 +16,7 @@ from exchange_rate import get_cbr_currency_rate
 from get_phone import validate_phone, normalize_phone
 from keyboard import load_fresh_data, build_keyboard
 from logging_usrs import setup_user_logger
-from settings import YOUR_BOT_USERNAME, up_to_CNY
+from settings import YOUR_BOT_USERNAME, up_to_CNY, VIDEO_Partners_2, VIDEO_about_company
 
 callback_router = Router()
 
@@ -206,6 +206,7 @@ async def about(callback: CallbackQuery):
 
     )
     await callback.answer()
+    await callback.message.answer_video(VIDEO_about_company)
 
 
 # Обработчик команды Авто с Пробегом
@@ -313,6 +314,7 @@ async def partners_info_get(callback: CallbackQuery):
         parse_mode=ParseMode.HTML
 
     )
+    await callback.message.answer_video(VIDEO_Partners_2)
     await callback.answer()
 
 # Запрос номера

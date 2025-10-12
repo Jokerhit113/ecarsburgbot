@@ -3,7 +3,9 @@ webhook_url = 'https://e-carsburg.bitrix24.ru/rest/1/q7ze72eo1frnnv9j/'
 
 # Bot telegram @ECarsBurg_bot
 BOT_TOKEN_ECARSBURG = "8009251035:AAHuxipwJcItwbpnRyDM7HGcjw3qTIr7ocA"
-
+BOT_TOKEN_JOKERTGBOT = "5837320526:AAE2A0zNs08qzP4nkwUymAYM4ycUWBu2RBs"
+VIDEO_Partners_2 = ""
+VIDEO_about_company = ""
 # Yandex Disc
 YANDEX_TOKEN_ECARSBURG = "y0__xCmppjSBBiujDggzKa2rxPlz_4s8c2fui9FCxNn4PUz72tcgg"
 

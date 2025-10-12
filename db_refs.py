@@ -63,9 +63,9 @@ async def get_referrer_by_level(user_id: int, level: int, session):
 
 async def process_referral_bonuses(user_id: int, amount: float, session, bot):
     """Распределение бонусов по уровням"""
-    rates = {1: 10000, 2: 1000, 3: 500}
+    rates = {1: 5000, 2: 0, 3: 0}
 
-    for level in range(1, 4):
+    for level in range(1, 2):
         referrer = await get_referrer_by_level(user_id, level, session)
         if referrer:
             # bonus = amount * rates[level]

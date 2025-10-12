@@ -11,14 +11,16 @@ from command import command_router
 from db_refs import User, Referral, create_referral_chain, Session
 from feedback import callback_router_feedback
 from message_text import message_router
+from new_admin_menu import new_admin_menu_router
 from save_DB_xlsx import download_price
-from settings import BOT_TOKEN_ECARSBURG, welcome_text_start
+from settings import BOT_TOKEN_ECARSBURG, welcome_text_start, BOT_TOKEN_JOKERTGBOT
+from test_file import test_router
 
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 
 # Инициализация бота и диспетчера
-bot = Bot(token=BOT_TOKEN_ECARSBURG)
+bot = Bot(token=BOT_TOKEN_JOKERTGBOT)
 dp = Dispatcher()
 
 
@@ -91,11 +93,12 @@ async def hourly_task():
 async def main():
     asyncio.create_task(hourly_task())
 
-    dp.include_router(admin_menu_router)
+    dp.include_router(new_admin_menu_router)
     dp.include_router(callback_router_feedback)
     dp.include_router(command_router)
     dp.include_router(callback_router)
     dp.include_router(message_router)
+    dp.include_router(test_router)
 
     await dp.start_polling(bot)
 
